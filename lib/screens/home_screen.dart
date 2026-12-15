@@ -1,21 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:easy_trip/consts/app_colors.dart';
 import 'package:easy_trip/consts/app_constants.dart';
+import 'package:easy_trip/consts/dummy_data.dart';
 import 'package:easy_trip/services/assets_manager.dart';
 import 'package:easy_trip/widgets/subtitle_text.dart';
 import 'package:easy_trip/widgets/title_text.dart';
+import 'package:easy_trip/widgets/tours/category_chip_widget.dart';
+import 'package:easy_trip/widgets/tours/country_section_widget.dart';
+import 'package:easy_trip/widgets/tours/popular_tour_widget.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  // null = nijedna kategorija nije izabrana, prikazuju se svi izleti
+  String? selectedCategory;
+
+  @override
   Widget build(BuildContext context) {
+    final List<Map<String, dynamic>> tours = selectedCategory == null
+        ? DummyData.tours
+        : DummyData.tours
+              .where((tour) => tour["category"] == selectedCategory)
+              .toList();
+    // Popularni izleti = izleti sa ocenom 4.5 ili više (ne zavise od kategorije)
+    final List<Map<String, dynamic>> popularTours = DummyData.tours
+        .where((tour) => (tour["rating"] as double) >= 4.5)
+        .toList();
+    final List<String> countries = tours
+        .map((tour) => tour["country"] as String)
+        .toSet()
+        .toList();
+
     return Scaffold(
       appBar: AppBar(
-        title: Image.asset(
-          "${AssetsManager.imagePath}/logo.png",
-          height: 40,
-        ),
+        title: Image.asset("${AssetsManager.imagePath}/logo.png", height: 40),
       ),
       body: SingleChildScrollView(
         child: Column(
@@ -60,6 +83,26 @@ class HomeScreen extends StatelessWidget {
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 15),
               child: TitlesTextWidget(
+                label: "Popularni izleti",
+                color: AppColors.lightDarkPrimary,
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 240,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                itemCount: popularTours.length,
+                itemBuilder: (context, index) {
+                  return PopularTourWidget(tour: popularTours[index]);
+                },
+              ),
+            ),
+            const SizedBox(height: 15),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 15),
+              child: TitlesTextWidget(
                 label: "Kategorije",
                 color: AppColors.lightDarkPrimary,
               ),
@@ -71,27 +114,42 @@ class HomeScreen extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: AppConstants.categoriesList
-                    .map((category) => Chip(label: Text(category)))
+                    .map(
+                      (category) => CategoryChipWidget(
+                        label: category,
+                        isSelected: selectedCategory == category,
+                        onTap: () {
+                          setState(() {
+                            // Drugi klik na istu kategoriju poništava izbor
+                            selectedCategory = selectedCategory == category
+                                ? null
+                                : category;
+                          });
+                        },
+                      ),
+                    )
                     .toList(),
               ),
             ),
-            const SizedBox(height: 25),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 15),
-              child: TitlesTextWidget(
-                label: "Popularni izleti",
-                color: AppColors.lightDarkPrimary,
+            if (selectedCategory != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(15, 10, 15, 0),
+                child: SubtitleTextWidget(
+                  label:
+                      "Kategorija: $selectedCategory (${tours.length} izleta). Kliknite ponovo da vidite sve.",
+                  fontSize: 14,
+                  color: AppColors.lightSubtitleColor,
+                ),
+              ),
+            ...countries.map(
+              (country) => CountrySectionWidget(
+                country: country,
+                tours: tours
+                    .where((tour) => tour["country"] == country)
+                    .toList(),
               ),
             ),
-            const SizedBox(height: 10),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 15),
-              child: SubtitleTextWidget(
-                label: "Ovde će uskoro biti prikazani izleti.",
-                fontSize: 16,
-                color: AppColors.lightSubtitleColor,
-              ),
-            ),
+            const SizedBox(height: 20),
           ],
         ),
       ),

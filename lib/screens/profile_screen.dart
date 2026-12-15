@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:easy_trip/consts/app_colors.dart';
+import 'package:easy_trip/screens/auth/login.dart';
+import 'package:easy_trip/screens/bookings_screen.dart';
+import 'package:easy_trip/screens/inner_screen/edit_profile_screen.dart';
+import 'package:easy_trip/services/my_app_functions.dart';
 import 'package:easy_trip/widgets/subtitle_text.dart';
 import 'package:easy_trip/widgets/title_text.dart';
 
@@ -9,9 +13,7 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Moj profil"),
-      ),
+      appBar: AppBar(title: const Text("Moj profil")),
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -21,14 +23,17 @@ class ProfileScreen extends StatelessWidget {
               child: Padding(
                 padding: EdgeInsets.all(8.0),
                 child: TitlesTextWidget(
-                    label: "Prijavite se da biste rezervisali izlete"),
+                  label: "Prijavite se da biste rezervisali izlete",
+                ),
               ),
             ),
             Visibility(
               visible: true,
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
                 child: Row(
                   children: [
                     Container(
@@ -38,8 +43,9 @@ class ProfileScreen extends StatelessWidget {
                         shape: BoxShape.circle,
                         color: AppColors.lightPrimary,
                         border: Border.all(
-                            color: Theme.of(context).colorScheme.surface,
-                            width: 3),
+                          color: Theme.of(context).colorScheme.surface,
+                          width: 3,
+                        ),
                       ),
                       child: const Icon(
                         Icons.person,
@@ -48,17 +54,19 @@ class ProfileScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    const Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        TitlesTextWidget(label: "Tara Ivosevic"),
-                        SizedBox(height: 6),
-                        SubtitleTextWidget(
-                          label: "tara@gmail.com",
-                          fontSize: 16,
-                        )
-                      ],
-                    )
+                    const Flexible(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TitlesTextWidget(label: "Tara Ivosevic"),
+                          SizedBox(height: 6),
+                          SubtitleTextWidget(
+                            label: "tara@gmail.com",
+                            fontSize: 16,
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -72,24 +80,25 @@ class ProfileScreen extends StatelessWidget {
                   const TitlesTextWidget(label: "Opšte"),
                   const SizedBox(height: 10),
                   ListTile(
-                    onTap: () {},
-                    leading: const Icon(Icons.luggage_outlined,
-                        color: AppColors.lightPrimary),
+                    onTap: () {
+                      Navigator.pushNamed(context, BookingsScreen.routName);
+                    },
+                    leading: const Icon(
+                      Icons.luggage_outlined,
+                      color: AppColors.lightPrimary,
+                    ),
                     title: const SubtitleTextWidget(label: "Moje rezervacije"),
                     trailing: const Icon(Icons.arrow_forward_ios_rounded),
                   ),
                   ListTile(
-                    onTap: () {},
-                    leading: const Icon(Icons.edit_outlined,
-                        color: AppColors.lightPrimary),
+                    onTap: () {
+                      Navigator.pushNamed(context, EditProfileScreen.routName);
+                    },
+                    leading: const Icon(
+                      Icons.edit_outlined,
+                      color: AppColors.lightPrimary,
+                    ),
                     title: const SubtitleTextWidget(label: "Izmeni profil"),
-                    trailing: const Icon(Icons.arrow_forward_ios_rounded),
-                  ),
-                  ListTile(
-                    onTap: () {},
-                    leading: const Icon(Icons.info_outline,
-                        color: AppColors.lightPrimary),
-                    title: const SubtitleTextWidget(label: "O nama"),
                     trailing: const Icon(Icons.arrow_forward_ios_rounded),
                   ),
                   const Divider(thickness: 1),
@@ -98,7 +107,16 @@ class ProfileScreen extends StatelessWidget {
             ),
             Center(
               child: ElevatedButton.icon(
-                onPressed: () {},
+                onPressed: () async {
+                  await MyAppFunctions.showErrorOrWarningDialog(
+                    context: context,
+                    subtitle: "Da li ste sigurni da želite da se odjavite?",
+                    isError: false,
+                    fct: () {
+                      Navigator.pushNamed(context, LoginScreen.routName);
+                    },
+                  );
+                },
                 icon: const Icon(Icons.logout),
                 label: const Text("Odjava"),
               ),
