@@ -21,11 +21,13 @@ class TourImageWidget extends StatelessWidget {
       borderRadius: BorderRadius.circular(borderRadius),
       child: Image.network(
         imageUrl,
+        // Ključ vezan za adresu slike: svaka slika ima svoj element,
+        // pa Flutter ne može da "pozajmi" sliku drugog izleta
+        key: ValueKey(imageUrl),
         height: height,
         width: width,
         fit: BoxFit.cover,
-        
-        webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+        webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
         loadingBuilder: (context, child, loadingProgress) {
           if (loadingProgress == null) return child;
           return Container(

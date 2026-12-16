@@ -8,6 +8,8 @@ class MyAppFunctions {
     required String subtitle,
     bool isError = true,
     required Function fct,
+    String confirmText = "OK",
+    String cancelText = "Otkaži",
   }) async {
     await showDialog(
       context: context,
@@ -32,8 +34,9 @@ class MyAppFunctions {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16.0),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              // Wrap umesto Row: duža dugmad prelaze u novi red
+              Wrap(
+                alignment: WrapAlignment.center,
                 children: [
                   Visibility(
                     visible: !isError,
@@ -41,8 +44,8 @@ class MyAppFunctions {
                       onPressed: () {
                         Navigator.pop(context);
                       },
-                      child: const SubtitleTextWidget(
-                        label: "Otkaži",
+                      child: SubtitleTextWidget(
+                        label: cancelText,
                         color: AppColors.lightSubtitleColor,
                       ),
                     ),
@@ -52,8 +55,8 @@ class MyAppFunctions {
                       Navigator.pop(context);
                       fct();
                     },
-                    child: const SubtitleTextWidget(
-                      label: "OK",
+                    child: SubtitleTextWidget(
+                      label: confirmText,
                       color: Colors.red,
                     ),
                   ),
@@ -112,6 +115,24 @@ class MyAppFunctions {
     );
   }
 
+  // Kratka poruka na dnu ekrana 
+  static void showSnackBar({
+    required BuildContext context,
+    required String message,
+    bool isError = false,
+  }) {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: isError
+            ? const Color(0xffdc3545)
+            : const Color(0xff198754),
+      ),
+    );
+  }
+
   // 12000 -> "12.000 RSD" 
   static String formatPrice(num price) {
     final String digits = price.round().toString();
@@ -134,5 +155,9 @@ class MyAppFunctions {
 
   static String durationText(int duration) {
     return "$duration ${duration == 1 ? 'dan' : 'dana'}";
+  }
+
+  static String personsText(int numPersons) {
+    return "$numPersons ${numPersons == 1 ? 'osoba' : 'osobe'}";
   }
 }

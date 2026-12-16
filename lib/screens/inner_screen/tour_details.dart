@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:easy_trip/consts/app_colors.dart';
+import 'package:easy_trip/models/tour_model.dart';
+import 'package:easy_trip/providers/tours_provider.dart';
+import 'package:easy_trip/providers/user_provider.dart';
+import 'package:easy_trip/screens/auth/login.dart';
 import 'package:easy_trip/screens/inner_screen/booking_screen.dart';
 import 'package:easy_trip/services/my_app_functions.dart';
+import 'package:easy_trip/widgets/message_widget.dart';
 import 'package:easy_trip/widgets/subtitle_text.dart';
 import 'package:easy_trip/widgets/title_text.dart';
 import 'package:easy_trip/widgets/tours/rating_widget.dart';
@@ -19,12 +25,21 @@ class _TourDetailsScreenState extends State<TourDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     Size size = MediaQuery.of(context).size;
-    // Izlet koji je poslat kroz Navigator.pushNamed(..., arguments: tour)
-    final Map<String, dynamic> tour =
-        ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
-    final int numReviews = tour["numReviews"];
-    final bool available = tour["available"] ?? true;
-    final List<Map<String, dynamic>> reviews = const [];
+    final String tourId = ModalRoute.of(context)!.settings.arguments as String;
+    final toursProvider = Provider.of<ToursProvider>(context);
+    final userProvider = Provider.of<UserProvider>(context);
+    final TourModel? tour = toursProvider.findByTourId(tourId);
+    if (tour == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text("Detalji izleta")),
+        body: const Padding(
+          padding: EdgeInsets.all(16),
+          child: MessageWidget(text: "Izlet nije pronađen", variant: "danger"),
+        ),
+      );
+    }
+    final int numReviews = tour.numReviews;
+    final bool available = tour.available;
 
     return Scaffold(
       appBar: AppBar(
@@ -43,7 +58,7 @@ class _TourDetailsScreenState extends State<TourDetailsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             TourImageWidget(
-              imageUrl: tour["image"],
+              imageUrl: tour.image,
               height: size.height * 0.32,
               borderRadius: 0,
             ),
@@ -68,7 +83,7 @@ class _TourDetailsScreenState extends State<TourDetailsScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                tour["name"],
+                                tour.name,
                                 softWrap: true,
                                 style: const TextStyle(
                                   fontSize: 26,
@@ -77,7 +92,7 @@ class _TourDetailsScreenState extends State<TourDetailsScreen> {
                                 ),
                               ),
                               const SizedBox(height: 8),
-                              _badge(tour["category"]),
+                              _badge(tour.category),
                             ],
                           ),
                         ),
@@ -88,7 +103,7 @@ class _TourDetailsScreenState extends State<TourDetailsScreen> {
                             vertical: 12,
                           ),
                           child: RatingWidget(
-                            value: tour["rating"],
+                            value: tour.rating,
                             text: numReviews > 0
                                 ? "$numReviews ${numReviews == 1 ? 'recenzija' : 'recenzije'}"
                                 : "Još nema recenzija",
@@ -98,25 +113,25 @@ class _TourDetailsScreenState extends State<TourDetailsScreen> {
                         _infoRow(
                           Icons.location_on,
                           AppColors.lightPrimary,
-                          tour["location"],
+                          tour.location,
                         ),
                         const Divider(height: 1),
                         _infoRow(
                           Icons.schedule,
                           AppColors.lightSubtitleColor,
-                          "Trajanje: ${MyAppFunctions.durationText(tour["duration"])}",
+                          "Trajanje: ${MyAppFunctions.durationText(tour.duration)}",
                         ),
                         const Divider(height: 1),
                         _infoRow(
                           Icons.groups,
                           AppColors.lightSubtitleColor,
-                          "Maksimalna veličina grupe: ${tour["maxGroupSize"]}",
+                          "Maksimalna veličina grupe: ${tour.maxGroupSize}",
                         ),
                         const Divider(height: 1),
                         Padding(
                           padding: const EdgeInsets.all(16),
                           child: SubtitleTextWidget(
-                            label: tour["description"],
+                            label: tour.description,
                             fontSize: 16,
                           ),
                         ),
@@ -148,9 +163,7 @@ class _TourDetailsScreenState extends State<TourDetailsScreen> {
                                 ),
                               ),
                               SubtitleTextWidget(
-                                label: MyAppFunctions.formatPrice(
-                                  tour["price"],
-                                ),
+                                label: MyAppFunctions.formatPrice(tour.price),
                                 fontSize: 22,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.lightPrimary,
@@ -163,15 +176,30 @@ class _TourDetailsScreenState extends State<TourDetailsScreen> {
                             child: ElevatedButton(
                               onPressed: available
                                   ? () {
-                                      Navigator.pushNamed(
-                                        context,
-                                        BookingScreen.routName,
-                                        arguments: tour,
-                                      );
+                                      if (userProvider.isLoggedIn) {
+                                        Navigator.pushNamed(
+                                          context,
+                                          BookingScreen.routName,
+                                          arguments: tour.id,
+                                        );
+                                      } else {
+                                        Navigator.pushNamed(
+                                          context,
+                                          LoginScreen.routName,
+                                          arguments: {
+                                            "redirect": BookingScreen.routName,
+                                            "arguments": tour.id,
+                                          },
+                                        );
+                                      }
                                     }
                                   : null,
                               child: Text(
-                                available ? "Rezerviši mesto" : "Nije dostupno",
+                                !available
+                                    ? "Nije dostupno"
+                                    : userProvider.isLoggedIn
+                                    ? "Rezerviši mesto"
+                                    : "Prijavite se za rezervaciju",
                               ),
                             ),
                           ),
@@ -186,29 +214,56 @@ class _TourDetailsScreenState extends State<TourDetailsScreen> {
                     color: AppColors.lightDarkPrimary,
                   ),
                   const SizedBox(height: 12),
-                  if (reviews.isEmpty)
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xffcff4fc),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Text(
-                        "Još nema recenzija za ovaj izlet. Budite prvi koji će ga oceniti!",
-                        style: TextStyle(color: Color(0xff055160)),
-                      ),
+                  if (tour.reviews.isEmpty)
+                    const MessageWidget(
+                      text: "Još nema recenzija za ovaj izlet. Budite prvi koji će ga oceniti!",
                     )
                   else
-                    ...reviews.map(
+                    ...tour.reviews.map(
                       (review) => Card(
                         color: AppColors.lightCardColor,
-                        child: ListTile(
-                          title: Text(review["name"]),
-                          subtitle: Text(review["comment"] ?? ""),
-                          trailing: RatingWidget(
-                            value: review["rating"],
-                            size: 14,
+                        margin: const EdgeInsets.only(bottom: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      review.name,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    MyAppFunctions.formatDate(review.createdAt),
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: AppColors.lightSubtitleColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              RatingWidget(
+                                value: review.rating.toDouble(),
+                                size: 16,
+                              ),
+                              if (review.comment.isNotEmpty) ...[
+                                const SizedBox(height: 8),
+                                SubtitleTextWidget(
+                                  label: review.comment,
+                                  fontSize: 15,
+                                  color: AppColors.lightSubtitleColor,
+                                ),
+                              ],
+                            ],
                           ),
                         ),
                       ),

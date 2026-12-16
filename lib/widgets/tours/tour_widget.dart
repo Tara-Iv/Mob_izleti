@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:easy_trip/models/tour_model.dart';
 import 'package:easy_trip/consts/app_colors.dart';
 import 'package:easy_trip/screens/inner_screen/tour_details.dart';
 import 'package:easy_trip/services/my_app_functions.dart';
@@ -10,12 +11,12 @@ import 'package:easy_trip/widgets/tours/tour_image_widget.dart';
 class TourWidget extends StatelessWidget {
   const TourWidget({super.key, required this.tour});
 
-  final Map<String, dynamic> tour;
+  final TourModel tour;
 
   @override
   Widget build(BuildContext context) {
     Size size = MediaQuery.of(context).size;
-    final int numReviews = tour["numReviews"];
+    final int numReviews = tour.numReviews;
     return Card(
       color: AppColors.lightCardColor,
       elevation: 2,
@@ -27,7 +28,7 @@ class TourWidget extends StatelessWidget {
           await Navigator.pushNamed(
             context,
             TourDetailsScreen.routName,
-            arguments: tour,
+            arguments: tour.id,
           );
         },
         child: Padding(
@@ -35,13 +36,10 @@ class TourWidget extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TourImageWidget(
-                imageUrl: tour["image"],
-                height: size.height * 0.22,
-              ),
+              TourImageWidget(imageUrl: tour.image, height: size.height * 0.22),
               const SizedBox(height: 12),
               TitlesTextWidget(
-                label: tour["name"],
+                label: tour.name,
                 fontSize: 18,
                 maxLines: 2,
                 color: AppColors.lightDarkPrimary,
@@ -57,7 +55,7 @@ class TourWidget extends StatelessWidget {
                   const SizedBox(width: 4),
                   Flexible(
                     child: SubtitleTextWidget(
-                      label: tour["location"],
+                      label: tour.location,
                       fontSize: 14,
                       color: AppColors.lightSubtitleColor,
                     ),
@@ -70,7 +68,7 @@ class TourWidget extends StatelessWidget {
                   ),
                   const SizedBox(width: 4),
                   SubtitleTextWidget(
-                    label: MyAppFunctions.durationText(tour["duration"]),
+                    label: MyAppFunctions.durationText(tour.duration),
                     fontSize: 14,
                     color: AppColors.lightSubtitleColor,
                   ),
@@ -90,7 +88,7 @@ class TourWidget extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      tour["category"],
+                      tour.category,
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 12,
@@ -99,7 +97,7 @@ class TourWidget extends StatelessWidget {
                     ),
                   ),
                   RatingWidget(
-                    value: tour["rating"],
+                    value: tour.rating,
                     text: numReviews > 0 ? "($numReviews)" : "Nema ocena",
                     size: 16,
                   ),
@@ -107,7 +105,7 @@ class TourWidget extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               SubtitleTextWidget(
-                label: MyAppFunctions.formatPrice(tour["price"]),
+                label: MyAppFunctions.formatPrice(tour.price),
                 fontWeight: FontWeight.bold,
                 color: AppColors.lightPrimary,
               ),

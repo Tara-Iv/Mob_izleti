@@ -1,7 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:easy_trip/consts/app_colors.dart';
 import 'package:easy_trip/consts/validator.dart';
+import 'package:easy_trip/models/tour_model.dart';
+import 'package:easy_trip/providers/bookings_provider.dart';
+import 'package:easy_trip/providers/tours_provider.dart';
+import 'package:easy_trip/providers/user_provider.dart';
+import 'package:easy_trip/screens/bookings_screen.dart';
 import 'package:easy_trip/services/my_app_functions.dart';
+import 'package:easy_trip/widgets/message_widget.dart';
 import 'package:easy_trip/widgets/subtitle_text.dart';
 import 'package:easy_trip/widgets/title_text.dart';
 
@@ -50,36 +57,83 @@ class _BookingScreenState extends State<BookingScreen> {
     }
   }
 
-  Future<void> _bookFct(Map<String, dynamic> tour) async {
+  Future<void> _bookFct(TourModel tour, int availableSpots) async {
     FocusScope.of(context).unfocus();
     final isValid = _formkey.currentState!.validate();
     if (_travelDate == null) {
       await MyAppFunctions.showErrorOrWarningDialog(
         context: context,
-        subtitle: "Molimo izaberite datum polaska.",
+        subtitle: "Molimo izaberite datum.",
         fct: () {},
       );
       return;
     }
     if (!isValid) return;
+    if (_numPersons > availableSpots) {
+      await MyAppFunctions.showErrorOrWarningDialog(
+        context: context,
+        subtitle: "Nema dovoljno slobodnih mesta za izabrani datum.",
+        fct: () {},
+      );
+      return;
+    }
     if (!mounted) return;
+
+    final bookingsProvider = Provider.of<BookingsProvider>(
+      context,
+      listen: false,
+    );
+    final userProvider = Provider.of<UserProvider>(context, listen: false);
+    final String? error = bookingsProvider.addBooking(
+      tour: tour,
+      user: userProvider.getUser!,
+      numPersons: _numPersons,
+      travelDate: _travelDate!,
+      contactPhone: _phoneController.text,
+    );
+    if (error != null) {
+      await MyAppFunctions.showErrorOrWarningDialog(
+        context: context,
+        subtitle: error,
+        fct: () {},
+      );
+      return;
+    }
 
     await MyAppFunctions.showSuccessDialog(
       context: context,
       subtitle: "Rezervacija uspešno kreirana!",
       fct: () {
-        Navigator.of(context).popUntil((route) => route.isFirst);
+        Navigator.of(context).pushNamedAndRemoveUntil(
+          BookingsScreen.routName,
+          (route) => route.isFirst,
+        );
       },
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final Map<String, dynamic> tour =
-        ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
-    final int price = tour["price"];
-    final int maxGroupSize = tour["maxGroupSize"];
+    final String tourId = ModalRoute.of(context)!.settings.arguments as String;
+    final TourModel? tour = Provider.of<ToursProvider>(context)
+        .findByTourId(tourId);
+    final bookingsProvider = Provider.of<BookingsProvider>(context);
+    if (tour == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text("Rezervacija izleta")),
+        body: const Padding(
+          padding: EdgeInsets.all(16),
+          child: MessageWidget(text: "Izlet nije pronađen", variant: "danger"),
+        ),
+      );
+    }
+    final int price = tour.price;
+    final int maxGroupSize = tour.maxGroupSize;
     final int totalPrice = price * _numPersons;
+    final int? availableSpots = _travelDate == null
+        ? null
+        : bookingsProvider.getAvailableSpots(tour: tour, date: _travelDate!);
+    final int maxPersons = availableSpots ?? maxGroupSize;
 
     return GestureDetector(
       onTap: () {
@@ -92,7 +146,6 @@ class _BookingScreenState extends State<BookingScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Detalji izleta 
               _sectionCard(
                 title: "Detalji izleta",
                 children: [
@@ -102,7 +155,7 @@ class _BookingScreenState extends State<BookingScreen> {
                     runSpacing: 4,
                     children: [
                       Text(
-                        tour["name"],
+                        tour.name,
                         style: const TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.bold,
@@ -118,7 +171,7 @@ class _BookingScreenState extends State<BookingScreen> {
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          tour["category"],
+                          tour.category,
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 12,
@@ -132,13 +185,13 @@ class _BookingScreenState extends State<BookingScreen> {
                   _iconRow(
                     Icons.location_on,
                     AppColors.lightPrimary,
-                    tour["location"],
+                    tour.location,
                   ),
                   const Divider(height: 24),
                   _iconRow(
                     Icons.schedule,
                     AppColors.lightSubtitleColor,
-                    "Trajanje: ${MyAppFunctions.durationText(tour["duration"])}",
+                    "Trajanje: ${MyAppFunctions.durationText(tour.duration)}",
                   ),
                   const Divider(height: 24),
                   _iconRow(
@@ -159,7 +212,6 @@ class _BookingScreenState extends State<BookingScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Datum polaska
                     InkWell(
                       onTap: _pickDate,
                       borderRadius: BorderRadius.circular(12),
@@ -175,8 +227,31 @@ class _BookingScreenState extends State<BookingScreen> {
                         ),
                       ),
                     ),
+                    if (availableSpots != null) ...[
+                      const SizedBox(height: 12),
+                      availableSpots > 0
+                          ? MessageWidget(
+                              child: Text.rich(
+                                TextSpan(
+                                  text: "Slobodno mesta za izabrani datum: ",
+                                  children: [
+                                    TextSpan(
+                                      text: "$availableSpots",
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    TextSpan(text: " / $maxGroupSize"),
+                                  ],
+                                ),
+                              ),
+                            )
+                          : const MessageWidget(
+                              text: "Nema slobodnih mesta za izabrani datum. Izaberite drugi datum.",
+                              variant: "danger",
+                            ),
+                    ],
                     const SizedBox(height: 16),
-                    // Broj osoba
                     Row(
                       children: [
                         const Icon(
@@ -188,14 +263,15 @@ class _BookingScreenState extends State<BookingScreen> {
                           child: SubtitleTextWidget(label: "Broj osoba"),
                         ),
                         IconButton(
-                          onPressed: _numPersons > 1
+                          onPressed: _travelDate != null && _numPersons > 1
                               ? () => setState(() => _numPersons--)
                               : null,
                           icon: const Icon(Icons.remove_circle_outline),
                         ),
                         TitlesTextWidget(label: "$_numPersons"),
                         IconButton(
-                          onPressed: _numPersons < maxGroupSize
+                          onPressed:
+                              _travelDate != null && _numPersons < maxPersons
                               ? () => setState(() => _numPersons++)
                               : null,
                           icon: const Icon(Icons.add_circle_outline),
@@ -203,12 +279,13 @@ class _BookingScreenState extends State<BookingScreen> {
                       ],
                     ),
                     SubtitleTextWidget(
-                      label: "Maksimalno $maxGroupSize osoba po grupi",
+                      label: _travelDate == null
+                          ? "Prvo izaberite datum polaska"
+                          : "Maksimalno $maxPersons",
                       fontSize: 13,
                       color: AppColors.lightSubtitleColor,
                     ),
                     const SizedBox(height: 16),
-                    // Kontakt telefon
                     TextFormField(
                       controller: _phoneController,
                       keyboardType: TextInputType.phone,
@@ -226,7 +303,6 @@ class _BookingScreenState extends State<BookingScreen> {
                 ),
               ),
               const SizedBox(height: 24),
-              // Pregled cene
               const TitlesTextWidget(
                 label: "Pregled cene",
                 color: AppColors.lightDarkPrimary,
@@ -264,9 +340,12 @@ class _BookingScreenState extends State<BookingScreen> {
                 child: ElevatedButton.icon(
                   icon: const Icon(Icons.check),
                   label: const Text("Potvrdi rezervaciju"),
-                  onPressed: () async {
-                    await _bookFct(tour);
-                  },
+                  // Dugme je isključeno dok nema datuma ili slobodnih mesta
+                  onPressed: availableSpots == null || availableSpots == 0
+                      ? null
+                      : () async {
+                          await _bookFct(tour, availableSpots);
+                        },
                 ),
               ),
             ],

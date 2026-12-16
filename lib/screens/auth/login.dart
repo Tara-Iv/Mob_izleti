@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:easy_trip/consts/validator.dart';
+import 'package:easy_trip/providers/user_provider.dart';
 import 'package:easy_trip/screens/auth/register.dart';
 import 'package:easy_trip/screens/root_screen.dart';
+import 'package:easy_trip/services/my_app_functions.dart';
 import 'package:easy_trip/widgets/auth/auth_background_widget.dart';
 import 'package:easy_trip/widgets/auth/auth_button_widget.dart';
 import 'package:easy_trip/widgets/auth/auth_input_widget.dart';
@@ -9,6 +12,20 @@ import 'package:easy_trip/widgets/auth/auth_input_widget.dart';
 class LoginScreen extends StatefulWidget {
   static const routName = "/LoginScreen";
   const LoginScreen({super.key});
+
+  static void goAfterAuth(BuildContext context) {
+    final Map<String, dynamic>? args =
+        ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>?;
+    if (args != null && args["redirect"] != null) {
+      Navigator.of(context)
+          .pushReplacementNamed(args["redirect"], arguments: args["arguments"]);
+    } else if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else {
+      Navigator.of(context)
+          .pushNamedAndRemoveUntil(RootScreen.routeName, (route) => false);
+    }
+  }
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -43,9 +60,20 @@ class _LoginScreenState extends State<LoginScreen> {
     final isValid = _formkey.currentState!.validate();
     FocusScope.of(context).unfocus();
     if (!isValid) return;
-    // Za sada samo prelazimo na početni ekran; prava prijava dolazi sa backendom.
-    Navigator.of(context)
-        .pushNamedAndRemoveUntil(RootScreen.routeName, (route) => false);
+    final String? error = Provider.of<UserProvider>(
+      context,
+      listen: false,
+    ).login(email: _emailController.text, password: _passwordController.text);
+    if (error != null) {
+      await MyAppFunctions.showErrorOrWarningDialog(
+        context: context,
+        subtitle: error,
+        fct: () {},
+      );
+      return;
+    }
+    if (!mounted) return;
+    LoginScreen.goAfterAuth(context);
   }
 
   @override
@@ -118,8 +146,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     GestureDetector(
                       onTap: () {
-                        Navigator.of(context)
-                            .pushReplacementNamed(RegisterScreen.routName);
+                        Navigator.of(context).pushReplacementNamed(
+                          RegisterScreen.routName,
+                          arguments: ModalRoute.of(context)!.settings.arguments,
+                        );
                       },
                       child: const Text(
                         "Registrujte se",

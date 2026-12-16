@@ -23,6 +23,12 @@ class CategoryChipWidget extends StatelessWidget {
         return Icons.forest_outlined;
       case "Romantika":
         return Icons.favorite_border;
+      case "Avantura":
+        return Icons.hiking;
+      case "Sport":
+        return Icons.sports_soccer;
+      case "Luksuz":
+        return Icons.diamond_outlined;
       default:
         return null;
     }

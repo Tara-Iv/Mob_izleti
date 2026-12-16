@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:easy_trip/consts/app_colors.dart';
-import 'package:easy_trip/consts/dummy_data.dart';
+import 'package:easy_trip/models/tour_model.dart';
+import 'package:easy_trip/providers/tours_provider.dart';
+import 'package:easy_trip/widgets/footer_widget.dart';
 import 'package:easy_trip/widgets/title_text.dart';
 import 'package:easy_trip/widgets/tours/category_chip_widget.dart';
 import 'package:easy_trip/widgets/tours/country_section_widget.dart';
 
 class ToursScreen extends StatefulWidget {
+  static const routName = "/ToursScreen";
   const ToursScreen({super.key});
 
   @override
@@ -13,22 +17,17 @@ class ToursScreen extends StatefulWidget {
 }
 
 class _ToursScreenState extends State<ToursScreen> {
-
   String selectedCountry = "Svi";
 
   @override
   Widget build(BuildContext context) {
-    final List<String> countries = [
-      "Svi",
-      ...DummyData.tours.map((tour) => tour["country"] as String).toSet(),
-    ];
-    final List<Map<String, dynamic>> filteredTours = selectedCountry == "Svi"
-        ? DummyData.tours
-        : DummyData.tours
-              .where((tour) => tour["country"] == selectedCountry)
-              .toList();
+    final toursProvider = Provider.of<ToursProvider>(context);
+    final List<String> countries = ["Svi", ...toursProvider.getCountries];
+    final List<TourModel> filteredTours = selectedCountry == "Svi"
+        ? toursProvider.getTours
+        : toursProvider.findByCountry(country: selectedCountry);
     final List<String> groupedByCountry = filteredTours
-        .map((tour) => tour["country"] as String)
+        .map((tour) => tour.country)
         .toSet()
         .toList();
 
@@ -70,11 +69,11 @@ class _ToursScreenState extends State<ToursScreen> {
             (country) => CountrySectionWidget(
               country: country,
               tours: filteredTours
-                  .where((tour) => tour["country"] == country)
+                  .where((tour) => tour.country == country)
                   .toList(),
             ),
           ),
-          const SizedBox(height: 20),
+          const FooterWidget(),
         ],
       ),
     );

@@ -1,7 +1,7 @@
 class DummyData {
   static const List<Map<String, dynamic>> tours = [
     {
-      "id": "1",
+      "_id": "1",
       "name": "Obilazak Rima",
       "country": "Italija",
       "location": "Rim, Italija",
@@ -16,7 +16,7 @@ class DummyData {
       "numReviews": 26,
     },
     {
-      "id": "2",
+      "_id": "2",
       "name": "Obilazak katedrale Duomo",
       "country": "Italija",
       "location": "Milano, Italija",
@@ -31,7 +31,7 @@ class DummyData {
       "numReviews": 15,
     },
     {
-      "id": "3",
+      "_id": "3",
       "name": "Jezero Como",
       "country": "Italija",
       "location": "Como, Italija",
@@ -46,7 +46,7 @@ class DummyData {
       "numReviews": 25,
     },
     {
-      "id": "4",
+      "_id": "4",
       "name": "Izlet u Veneciju",
       "country": "Italija",
       "location": "Venecija, Italija",
@@ -61,7 +61,7 @@ class DummyData {
       "numReviews": 30,
     },
     {
-      "id": "5",
+      "_id": "5",
       "name": "Obilazak Barcelone",
       "country": "Španija",
       "location": "Barcelona, Španija",
@@ -76,7 +76,7 @@ class DummyData {
       "numReviews": 38,
     },
     {
-      "id": "6",
+      "_id": "6",
       "name": "Upoznajte Madrid",
       "country": "Španija",
       "location": "Madrid, Španija",
@@ -91,7 +91,7 @@ class DummyData {
       "numReviews": 45,
     },
     {
-      "id": "7",
+      "_id": "7",
       "name": "Palata Alhambra",
       "country": "Španija",
       "location": "Granada, Španija",
@@ -107,7 +107,7 @@ class DummyData {
       "numReviews": 18,
     },
     {
-      "id": "8",
+      "_id": "8",
       "name": "Obilazak Sevilje",
       "country": "Španija",
       "location": "Sevilja, Španija",
@@ -122,7 +122,7 @@ class DummyData {
       "numReviews": 40,
     },
     {
-      "id": "9",
+      "_id": "9",
       "name": "Upoznajte Pariz",
       "country": "Francuska",
       "location": "Pariz, Francuska",
@@ -137,7 +137,7 @@ class DummyData {
       "numReviews": 35,
     },
     {
-      "id": "10",
+      "_id": "10",
       "name": "Dvorac Versaj",
       "country": "Francuska",
       "location": "Versaj, Francuska",
@@ -153,7 +153,7 @@ class DummyData {
       "numReviews": 15,
     },
     {
-      "id": "11",
+      "_id": "11",
       "name": "Azurna obala — Nica i Kan",
       "country": "Francuska",
       "location": "Nica, Francuska",
@@ -168,7 +168,7 @@ class DummyData {
       "numReviews": 30,
     },
     {
-      "id": "12",
+      "_id": "12",
       "name": "Provansa — lavanda i vino",
       "country": "Francuska",
       "location": "Provansa, Francuska",
@@ -183,7 +183,7 @@ class DummyData {
       "numReviews": 20,
     },
     {
-      "id": "13",
+      "_id": "13",
       "name": "Atina — Partenon",
       "country": "Grčka",
       "location": "Atina, Grčka",
@@ -198,7 +198,7 @@ class DummyData {
       "numReviews": 22,
     },
     {
-      "id": "14",
+      "_id": "14",
       "name": "Santorini",
       "country": "Grčka",
       "location": "Santorini, Grčka",
@@ -213,7 +213,7 @@ class DummyData {
       "numReviews": 40,
     },
     {
-      "id": "15",
+      "_id": "15",
       "name": "Meteora — manastiri",
       "country": "Grčka",
       "location": "Meteora, Grčka",
@@ -229,7 +229,7 @@ class DummyData {
       "numReviews": 15,
     },
     {
-      "id": "16",
+      "_id": "16",
       "name": "Izlet na Krf",
       "country": "Grčka",
       "location": "Krf, Grčka",
@@ -245,49 +245,95 @@ class DummyData {
     },
   ];
 
-  // Probne rezervacije
+  // Korisnici 
+  static const List<Map<String, dynamic>> users = [
+    {
+      "_id": "u1",
+      "name": "Tara Ivosevic",
+      "email": "TaraAdmin@gmail.com",
+      "password": "123456",
+      "isAdmin": true,
+    },
+    {
+      "_id": "u2",
+      "name": "Nina Atanaskovic",
+      "email": "nina@gmail.com",
+      "password": "123456",
+      "isAdmin": false,
+    },
+    {
+      "_id": "u3",
+      "name": "Vuk Milojevic",
+      "email": "vuk@gmail.com",
+      "password": "123456",
+      "isAdmin": false,
+    },
+  ];
+
   static const List<Map<String, dynamic>> bookings = [
     {
-      "id": "b1",
-      "tourId": "1",
+      "_id": "b1",
+      "user": {"_id": "u3", "name": "Vuk Milojevic", "email": "vuk@gmail.com"},
+      "tour": "1",
       "tourName": "Obilazak Rima",
       "tourImage": "https://media.danubeogradu.rs/2015/06/rim-1.jpg",
       "price": 6000,
       "numPersons": 2,
       "totalPrice": 12000,
-      "travelDate": "20.01.2027.",
+      "travelDate": "2027-01-20",
       "contactPhone": "0641234567",
       "status": "confirmed",
       "rated": false,
-      "createdAt": "10.12.2026.",
+      "createdAt": "2026-12-10",
     },
     {
-      "id": "b2",
-      "tourId": "14",
+      "_id": "b2",
+      "user": {"_id": "u3", "name": "Vuk Milojevic", "email": "vuk@gmail.com"},
+      "tour": "14",
       "tourName": "Santorini",
       "tourImage": "https://cdn.sanity.io/images/nxpteyfv/goguides/9ca4581e7f31535984243dfa9c08c12c8a30ffeb-1600x1066.jpg",
       "price": 8000,
       "numPersons": 1,
       "totalPrice": 8000,
-      "travelDate": "05.06.2027.",
+      "travelDate": "2027-06-05",
       "contactPhone": "0641234567",
       "status": "pending",
       "rated": false,
-      "createdAt": "14.12.2026.",
+      "createdAt": "2026-12-14",
     },
     {
-      "id": "b3",
-      "tourId": "3",
+      "_id": "b3",
+      "user": {"_id": "u3", "name": "Vuk Milojevic", "email": "vuk@gmail.com"},
+      "tour": "3",
       "tourName": "Jezero Como",
       "tourImage": "https://fibula.co.rs/Slike/Milano-Jezero-Komo/1.jpg",
       "price": 7000,
       "numPersons": 3,
       "totalPrice": 21000,
-      "travelDate": "15.09.2026.",
+      "travelDate": "2026-09-15",
       "contactPhone": "0641234567",
       "status": "completed",
       "rated": false,
-      "createdAt": "01.09.2026.",
+      "createdAt": "2026-09-01",
+    },
+    {
+      "_id": "b4",
+      "user": {
+        "_id": "u2",
+        "name": "Nina Atanaskovic",
+        "email": "nina@gmail.com",
+      },
+      "tour": "9",
+      "tourName": "Upoznajte Pariz",
+      "tourImage": "https://gotripzi.com/_astro/paris-fr-hero.BfTcStng.webp",
+      "price": 10000,
+      "numPersons": 2,
+      "totalPrice": 20000,
+      "travelDate": "2026-12-01",
+      "contactPhone": "0659876543",
+      "status": "confirmed",
+      "rated": false,
+      "createdAt": "2026-11-20",
     },
   ];
 }

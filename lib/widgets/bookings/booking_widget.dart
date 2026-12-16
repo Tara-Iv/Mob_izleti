@@ -1,49 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:easy_trip/consts/app_colors.dart';
+import 'package:easy_trip/models/booking_model.dart';
+import 'package:easy_trip/providers/bookings_provider.dart';
 import 'package:easy_trip/services/my_app_functions.dart';
+import 'package:easy_trip/widgets/bookings/review_dialog_widget.dart';
+import 'package:easy_trip/widgets/bookings/status_badge_widget.dart';
 import 'package:easy_trip/widgets/title_text.dart';
 import 'package:easy_trip/widgets/tours/tour_image_widget.dart';
 
 class BookingWidget extends StatelessWidget {
   const BookingWidget({super.key, required this.booking});
 
-  final Map<String, dynamic> booking;
-
-  String _statusText(String status) {
-    switch (status) {
-      case "confirmed":
-        return "Potvrđena";
-      case "cancelled":
-        return "Otkazana";
-      case "completed":
-        return "Završena";
-      default:
-        return "Na čekanju";
-    }
-  }
-
-  Color _statusColor(String status) {
-    switch (status) {
-      case "confirmed":
-        return const Color(0xff198754);
-      case "cancelled":
-        return const Color(0xffdc3545);
-      case "completed":
-        return const Color(0xff0dcaf0);
-      default:
-        return const Color(0xffffc107);
-    }
-  }
-
-  String _personsText(int numPersons) {
-    return "$numPersons ${numPersons == 1 ? 'osoba' : 'osobe'}";
-  }
+  final BookingModel booking;
 
   @override
   Widget build(BuildContext context) {
-    final String status = booking["status"];
-    final int numPersons = booking["numPersons"];
-    final bool rated = booking["rated"] ?? false;
+    final String status = booking.status;
+    final int numPersons = booking.numPersons;
+    final bool rated = booking.rated;
 
     return Card(
       color: AppColors.lightCardColor,
@@ -55,7 +30,7 @@ class BookingWidget extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           TourImageWidget(
-            imageUrl: booking["tourImage"],
+            imageUrl: booking.tourImage,
             height: 150,
             borderRadius: 0,
           ),
@@ -72,39 +47,19 @@ class BookingWidget extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           TitlesTextWidget(
-                            label: booking["tourName"],
+                            label: booking.tourName,
                             fontSize: 18,
                             maxLines: 2,
                             color: AppColors.lightDarkPrimary,
                           ),
                           const SizedBox(height: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: _statusColor(status),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              _statusText(status),
-                              style: TextStyle(
-                                color:
-                                    status == "pending" || status == "completed"
-                                    ? Colors.black87
-                                    : Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
+                          StatusBadgeWidget(status: status),
                         ],
                       ),
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      MyAppFunctions.formatPrice(booking["totalPrice"]),
+                      MyAppFunctions.formatPrice(booking.totalPrice),
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -119,27 +74,23 @@ class BookingWidget extends StatelessWidget {
                     _detail(
                       Icons.calendar_month,
                       "Datum polaska",
-                      booking["travelDate"],
+                      MyAppFunctions.formatDate(booking.travelDate),
                     ),
                     _detail(
                       Icons.groups,
                       "Broj osoba",
-                      _personsText(numPersons),
+                      MyAppFunctions.personsText(numPersons),
                     ),
                   ],
                 ),
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    _detail(
-                      Icons.location_on,
-                      "Kontakt",
-                      booking["contactPhone"],
-                    ),
+                    _detail(Icons.location_on, "Kontakt", booking.contactPhone),
                     _detail(
                       Icons.schedule,
                       "Rezervisano",
-                      booking["createdAt"],
+                      MyAppFunctions.formatDate(booking.createdAt),
                     ),
                   ],
                 ),
@@ -148,7 +99,7 @@ class BookingWidget extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        "${MyAppFunctions.formatPrice(booking["price"])} × ${_personsText(numPersons)}",
+                        "${MyAppFunctions.formatPrice(booking.price)} × ${MyAppFunctions.personsText(numPersons)}",
                         style: const TextStyle(
                           color: AppColors.lightSubtitleColor,
                           fontSize: 14,
@@ -167,7 +118,20 @@ class BookingWidget extends StatelessWidget {
                             context: context,
                             subtitle: "Da li ste sigurni da želite da otkažete rezervaciju?",
                             isError: false,
-                            fct: () {},
+                            confirmText: "Da, otkaži",
+                            cancelText: "Odustani",
+                            fct: () {
+                              final String? error =
+                                  Provider.of<BookingsProvider>(
+                                    context,
+                                    listen: false,
+                                  ).cancelBooking(bookingId: booking.id);
+                              MyAppFunctions.showSnackBar(
+                                context: context,
+                                message: error ?? "Rezervacija je otkazana.",
+                                isError: error != null,
+                              );
+                            },
                           );
                         },
                         icon: const Icon(Icons.delete, size: 16),
@@ -180,7 +144,12 @@ class BookingWidget extends StatelessWidget {
                           side: const BorderSide(color: Color(0xffffc107)),
                           visualDensity: VisualDensity.compact,
                         ),
-                        onPressed: () {},
+                        onPressed: () async {
+                          await ReviewDialogWidget.show(
+                            context: context,
+                            booking: booking,
+                          );
+                        },
                         icon: const Icon(Icons.star, size: 16),
                         label: const Text("Ocenite izlet"),
                       )

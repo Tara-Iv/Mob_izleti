@@ -1,7 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:easy_trip/consts/app_colors.dart';
-import 'package:easy_trip/consts/dummy_data.dart';
+import 'package:easy_trip/models/booking_model.dart';
+import 'package:easy_trip/providers/bookings_provider.dart';
+import 'package:easy_trip/providers/user_provider.dart';
+import 'package:easy_trip/screens/auth/login.dart';
+import 'package:easy_trip/screens/tours_screen.dart';
 import 'package:easy_trip/widgets/bookings/booking_widget.dart';
+import 'package:easy_trip/widgets/empty_state_widget.dart';
+import 'package:easy_trip/widgets/message_widget.dart';
 
 class BookingsScreen extends StatelessWidget {
   static const routName = "/BookingsScreen";
@@ -9,12 +16,32 @@ class BookingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final List<Map<String, dynamic>> bookings = DummyData.bookings;
-    final List<Map<String, dynamic>> currentBookings = bookings
-        .where((b) => b["status"] == "pending" || b["status"] == "confirmed")
+    final userProvider = Provider.of<UserProvider>(context);
+    final bookingsProvider = Provider.of<BookingsProvider>(context);
+
+    if (!userProvider.isLoggedIn) {
+      return Scaffold(
+        appBar: AppBar(title: const Text("Moje rezervacije")),
+        body: EmptyStateWidget(
+          icon: Icons.luggage_outlined,
+          title: "Moje rezervacije",
+          subtitle: "Prijavite se na vaš nalog da biste videli rezervacije.",
+          buttonText: "Prijava",
+          onPressed: () {
+            Navigator.pushNamed(context, LoginScreen.routName);
+          },
+        ),
+      );
+    }
+
+    final List<BookingModel> bookings = bookingsProvider.getMyBookings(
+      userId: userProvider.getUser!.id,
+    );
+    final List<BookingModel> currentBookings = bookings
+        .where((b) => b.status == "pending" || b.status == "confirmed")
         .toList();
-    final List<Map<String, dynamic>> historyBookings = bookings
-        .where((b) => b["status"] == "cancelled" || b["status"] == "completed")
+    final List<BookingModel> historyBookings = bookings
+        .where((b) => b.status == "cancelled" || b.status == "completed")
         .toList();
 
     return DefaultTabController(
@@ -29,48 +56,68 @@ class BookingsScreen extends StatelessWidget {
             tabs: [
               Tab(
                 icon: const Icon(Icons.list),
-                text: "Tekuće rezervacije (${currentBookings.length})",
+                text: currentBookings.isEmpty
+                    ? "Tekuće rezervacije"
+                    : "Tekuće rezervacije (${currentBookings.length})",
               ),
               Tab(
                 icon: const Icon(Icons.history),
-                text: "Istorija (${historyBookings.length})",
+                text: historyBookings.isEmpty
+                    ? "Istorija"
+                    : "Istorija (${historyBookings.length})",
               ),
             ],
           ),
         ),
         body: TabBarView(
           children: [
-            _bookingsList(currentBookings, "Nemate aktivnih rezervacija."),
-            _bookingsList(historyBookings, "Nemate istoriju rezervacija."),
+            _bookingsList(
+              currentBookings,
+              MessageWidget(
+                child: Wrap(
+                  children: [
+                    const Text("Nemate aktivnih rezervacija. "),
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.pushNamed(context, ToursScreen.routName);
+                      },
+                      child: const Text(
+                        "Pregledajte izlete",
+                        style: TextStyle(
+                          color: AppColors.lightPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            _bookingsList(
+              historyBookings,
+              const MessageWidget(text: "Nemate istoriju rezervacija."),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _bookingsList(List<Map<String, dynamic>> list, String emptyText) {
+  Widget _bookingsList(List<BookingModel> list, Widget emptyMessage) {
     if (list.isEmpty) {
       return Padding(
         padding: const EdgeInsets.all(16),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: const Color(0xffcff4fc),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Text(
-            emptyText,
-            style: const TextStyle(color: Color(0xff055160)),
-          ),
-        ),
+        child: Align(alignment: Alignment.topCenter, child: emptyMessage),
       );
     }
     return ListView.builder(
       padding: const EdgeInsets.symmetric(vertical: 8),
       itemCount: list.length,
       itemBuilder: (context, index) {
-        return BookingWidget(booking: list[index]);
+        return BookingWidget(
+          key: ValueKey(list[index].id),
+          booking: list[index],
+        );
       },
     );
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:easy_trip/models/tour_model.dart';
 import 'package:easy_trip/consts/app_colors.dart';
 import 'package:easy_trip/widgets/title_text.dart';
 import 'package:easy_trip/widgets/tours/tour_widget.dart';
@@ -11,7 +12,7 @@ class CountrySectionWidget extends StatelessWidget {
   });
 
   final String country;
-  final List<Map<String, dynamic>> tours;
+  final List<TourModel> tours;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +43,7 @@ class CountrySectionWidget extends StatelessWidget {
             ],
           ),
         ),
-        ...tours.map((tour) => TourWidget(tour: tour)),
+        ...tours.map((tour) => TourWidget(key: ValueKey(tour.id), tour: tour)),
       ],
     );
   }

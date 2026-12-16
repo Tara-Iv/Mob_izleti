@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:easy_trip/consts/app_colors.dart';
 import 'package:easy_trip/consts/validator.dart';
+import 'package:easy_trip/models/user_model.dart';
+import 'package:easy_trip/providers/user_provider.dart';
 import 'package:easy_trip/services/my_app_functions.dart';
 import 'package:easy_trip/widgets/subtitle_text.dart';
 import 'package:easy_trip/widgets/title_text.dart';
@@ -22,8 +25,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   void initState() {
-    _nameController = TextEditingController(text: "Tara Ivosevic");
-    _emailController = TextEditingController(text: "tara@gmail.com");
+    final UserModel? user = Provider.of<UserProvider>(
+      context,
+      listen: false,
+    ).getUser;
+    _nameController = TextEditingController(text: user?.name ?? "");
+    _emailController = TextEditingController(text: user?.email ?? "");
     _passwordController = TextEditingController();
     _repeatPasswordController = TextEditingController();
     super.initState();
@@ -42,9 +49,25 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final isValid = _formkey.currentState!.validate();
     FocusScope.of(context).unfocus();
     if (!isValid) return;
+    final String? error = Provider.of<UserProvider>(context, listen: false)
+        .updateProfile(
+          name: _nameController.text,
+          email: _emailController.text,
+          password: _passwordController.text,
+        );
+    if (error != null) {
+      await MyAppFunctions.showErrorOrWarningDialog(
+        context: context,
+        subtitle: error,
+        fct: () {},
+      );
+      return;
+    }
+    _passwordController.clear();
+    _repeatPasswordController.clear();
     await MyAppFunctions.showSuccessDialog(
       context: context,
-      subtitle: "Profil je uspešno ažuriran!",
+      subtitle: "Profil uspešno ažuriran.",
       fct: () {},
     );
   }
@@ -139,7 +162,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       decoration: const InputDecoration(
                         hintText: "Unesite novu lozinku",
                       ),
-                      // Lozinka nije obavezna: proverava se samo ako je uneta
                       validator: (value) {
                         if (value == null || value.isEmpty) return null;
                         return MyValidators.passwordValidator(value);

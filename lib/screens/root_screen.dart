@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:easy_trip/providers/user_provider.dart';
 import 'package:easy_trip/screens/about_screen.dart';
 import 'package:easy_trip/screens/bookings_screen.dart';
 import 'package:easy_trip/screens/home_screen.dart';
@@ -14,21 +16,13 @@ class RootScreen extends StatefulWidget {
 }
 
 class _RootScreenState extends State<RootScreen> {
-  late List<Widget> screens;
-  int currentScreen = 0;
+  String currentScreen = "home";
   late PageController controller;
 
   @override
   void initState() {
     super.initState();
-    screens = const [
-      HomeScreen(),
-      ToursScreen(),
-      AboutScreen(),
-      BookingsScreen(),
-      ProfileScreen(),
-    ];
-    controller = PageController(initialPage: currentScreen);
+    controller = PageController(initialPage: 0);
   }
 
   @override
@@ -39,6 +33,61 @@ class _RootScreenState extends State<RootScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isLoggedIn = Provider.of<UserProvider>(context).isLoggedIn;
+
+    final List<String> tabs = [
+      "home",
+      "tours",
+      "about",
+      if (isLoggedIn) "bookings",
+      "profile",
+    ];
+    final List<Widget> screens = [
+      const HomeScreen(),
+      const ToursScreen(),
+      const AboutScreen(),
+      if (isLoggedIn) const BookingsScreen(),
+      const ProfileScreen(),
+    ];
+    final List<NavigationDestination> destinations = [
+      const NavigationDestination(
+        selectedIcon: Icon(Icons.home),
+        icon: Icon(Icons.home_outlined),
+        label: "Početna",
+      ),
+      const NavigationDestination(
+        selectedIcon: Icon(Icons.travel_explore),
+        icon: Icon(Icons.travel_explore_outlined),
+        label: "Izleti",
+      ),
+      const NavigationDestination(
+        selectedIcon: Icon(Icons.info),
+        icon: Icon(Icons.info_outline),
+        label: "O nama",
+      ),
+      if (isLoggedIn)
+        const NavigationDestination(
+          selectedIcon: Icon(Icons.luggage),
+          icon: Icon(Icons.luggage_outlined),
+          label: "Rezervacije",
+        ),
+      const NavigationDestination(
+        selectedIcon: Icon(Icons.person),
+        icon: Icon(Icons.person_outlined),
+        label: "Profil",
+      ),
+    ];
+
+    if (!tabs.contains(currentScreen)) {
+      currentScreen = "profile";
+    }
+    final int index = tabs.indexOf(currentScreen);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (controller.hasClients && controller.page?.round() != index) {
+        controller.jumpToPage(index);
+      }
+    });
+
     return Scaffold(
       body: PageView(
         physics: const NeverScrollableScrollPhysics(),
@@ -46,42 +95,16 @@ class _RootScreenState extends State<RootScreen> {
         children: screens,
       ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: currentScreen,
+        selectedIndex: index,
         elevation: 10,
         height: kBottomNavigationBarHeight + 10,
-        onDestinationSelected: (index) {
+        onDestinationSelected: (newIndex) {
           setState(() {
-            currentScreen = index;
+            currentScreen = tabs[newIndex];
           });
-          controller.jumpToPage(currentScreen);
+          controller.jumpToPage(newIndex);
         },
-        destinations: const [
-          NavigationDestination(
-            selectedIcon: Icon(Icons.home),
-            icon: Icon(Icons.home_outlined),
-            label: "Početna",
-          ),
-          NavigationDestination(
-            selectedIcon: Icon(Icons.travel_explore),
-            icon: Icon(Icons.travel_explore_outlined),
-            label: "Izleti",
-          ),
-          NavigationDestination(
-            selectedIcon: Icon(Icons.info),
-            icon: Icon(Icons.info_outline),
-            label: "O nama",
-          ),
-          NavigationDestination(
-            selectedIcon: Icon(Icons.luggage),
-            icon: Icon(Icons.luggage_outlined),
-            label: "Rezervacije",
-          ),
-          NavigationDestination(
-            selectedIcon: Icon(Icons.person),
-            icon: Icon(Icons.person_outlined),
-            label: "Profil",
-          ),
-        ],
+        destinations: destinations,
       ),
     );
   }

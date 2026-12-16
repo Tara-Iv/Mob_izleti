@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:easy_trip/consts/app_colors.dart';
 import 'package:easy_trip/consts/app_constants.dart';
-import 'package:easy_trip/consts/dummy_data.dart';
+import 'package:easy_trip/models/tour_model.dart';
+import 'package:easy_trip/providers/tours_provider.dart';
 import 'package:easy_trip/services/assets_manager.dart';
+import 'package:easy_trip/widgets/footer_widget.dart';
 import 'package:easy_trip/widgets/subtitle_text.dart';
 import 'package:easy_trip/widgets/title_text.dart';
 import 'package:easy_trip/widgets/tours/category_chip_widget.dart';
@@ -22,17 +25,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final List<Map<String, dynamic>> tours = selectedCategory == null
-        ? DummyData.tours
-        : DummyData.tours
-              .where((tour) => tour["category"] == selectedCategory)
-              .toList();
+    final toursProvider = Provider.of<ToursProvider>(context);
+    final List<TourModel> tours = selectedCategory == null
+        ? toursProvider.getTours
+        : toursProvider.findByCategory(categoryName: selectedCategory!);
     // Popularni izleti = izleti sa ocenom 4.5 ili više (ne zavise od kategorije)
-    final List<Map<String, dynamic>> popularTours = DummyData.tours
-        .where((tour) => (tour["rating"] as double) >= 4.5)
-        .toList();
+    final List<TourModel> popularTours = toursProvider.getPopularTours;
     final List<String> countries = tours
-        .map((tour) => tour["country"] as String)
+        .map((tour) => tour.country)
         .toSet()
         .toList();
 
@@ -95,7 +95,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 itemCount: popularTours.length,
                 itemBuilder: (context, index) {
-                  return PopularTourWidget(tour: popularTours[index]);
+                  return PopularTourWidget(
+                    key: ValueKey(popularTours[index].id),
+                    tour: popularTours[index],
+                  );
                 },
               ),
             ),
@@ -113,14 +116,13 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: AppConstants.categoriesList
+                children: toursProvider.getCategories
                     .map(
                       (category) => CategoryChipWidget(
                         label: category,
                         isSelected: selectedCategory == category,
                         onTap: () {
                           setState(() {
-                            // Drugi klik na istu kategoriju poništava izbor
                             selectedCategory = selectedCategory == category
                                 ? null
                                 : category;
@@ -144,12 +146,10 @@ class _HomeScreenState extends State<HomeScreen> {
             ...countries.map(
               (country) => CountrySectionWidget(
                 country: country,
-                tours: tours
-                    .where((tour) => tour["country"] == country)
-                    .toList(),
+                tours: tours.where((tour) => tour.country == country).toList(),
               ),
             ),
-            const SizedBox(height: 20),
+            const FooterWidget(),
           ],
         ),
       ),

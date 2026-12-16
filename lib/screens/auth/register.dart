@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:easy_trip/consts/validator.dart';
+import 'package:easy_trip/providers/user_provider.dart';
 import 'package:easy_trip/screens/auth/login.dart';
-import 'package:easy_trip/screens/root_screen.dart';
 import 'package:easy_trip/services/my_app_functions.dart';
 import 'package:easy_trip/widgets/auth/auth_background_widget.dart';
 import 'package:easy_trip/widgets/auth/auth_button_widget.dart';
@@ -56,15 +57,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final isValid = _formkey.currentState!.validate();
     FocusScope.of(context).unfocus();
     if (!isValid) return;
-    // Za sada samo poruka; pravi nalog pravimo kad povežemo backend.
-    await MyAppFunctions.showSuccessDialog(
-      context: context,
-      subtitle: "Nalog je uspešno napravljen!",
-      fct: () {
-        Navigator.of(context)
-            .pushNamedAndRemoveUntil(RootScreen.routeName, (route) => false);
-      },
-    );
+    final String? error = Provider.of<UserProvider>(context, listen: false)
+        .register(
+          name: _nameController.text,
+          email: _emailController.text,
+          password: _passwordController.text,
+        );
+    if (error != null) {
+      await MyAppFunctions.showErrorOrWarningDialog(
+        context: context,
+        subtitle: error,
+        fct: () {},
+      );
+      return;
+    }
+    if (!mounted) return;
+    LoginScreen.goAfterAuth(context);
   }
 
   @override
@@ -172,8 +180,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     GestureDetector(
                       onTap: () {
-                        Navigator.of(context)
-                            .pushReplacementNamed(LoginScreen.routName);
+                        Navigator.of(context).pushReplacementNamed(
+                          LoginScreen.routName,
+                          arguments: ModalRoute.of(context)!.settings.arguments,
+                        );
                       },
                       child: const Text(
                         "Prijavite se",
