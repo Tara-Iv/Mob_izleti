@@ -35,7 +35,7 @@ class DummyData {
       "name": "Jezero Como",
       "country": "Italija",
       "location": "Como, Italija",
-      "image": "https://fibula.co.rs/Slike/Milano-Jezero-Komo/1.jpg",
+      "image": "https://www.luxlife.rs/storage/posts/seo/2022/Jun/256827/jezero-komo-italija-1.jpg",
       "description": "Uživajte u organizovanom obilasku jednog od najlepših jezera u Italiji. Program obuhvata vožnju brodom, posetu gradovima Komo i Bellagio, kao i slobodno vreme za šetnju i odmor uz obalu. Izlet je osmišljen da spoji prirodne lepote, kulturne znamenitosti i prijatnu atmosferu, uz vođene ture i mogućnost individualnog doživljaja.",
       "duration": 1,
       "category": "Priroda",
